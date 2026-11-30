@@ -9,8 +9,18 @@ You will implement the functions in recommender.py:
 - recommend_songs
 """
 
-from src.recommender import load_songs, recommend_songs
-from src.retriever import load_knowledge
+import logging
+from pathlib import Path
+import json
+
+try:
+    from src.guardrails import rate_confidence, validate_profile
+    from src.recommender import load_songs, recommend_songs
+    from src.retriever import load_knowledge
+except ModuleNotFoundError:
+    from guardrails import rate_confidence, validate_profile
+    from recommender import load_songs, recommend_songs
+    from retriever import load_knowledge
 
 
 PROFILES = {
@@ -62,35 +72,99 @@ PROFILES = {
         "target_energy": 2.00,
         "likes_acoustic": True,
     },
+    "Missing field": {
+        "favorite_genre": "pop",
+        "favorite_mood": "happy",
+        "likes_acoustic": False,
+    },
+    "Non-numeric energy": {
+        "favorite_genre": "pop",
+        "favorite_mood": "happy",
+        "target_energy": "loud",
+        "likes_acoustic": False,
+    },
 }
 
 
 def main() -> None:
+    log_directory = Path("logs")
+    log_directory.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s - %(message)s",
+        handlers=[logging.FileHandler(log_directory / "recommender.log", encoding="utf-8")],
+    )
+    logger = logging.getLogger("recommender.main")
+
     songs = load_songs("data/songs.csv")
-    knowledge = load_knowledge("data/genre_relations.json", "data/mood_descriptions.json")
+    knowledge = None
+    try:
+        knowledge = load_knowledge(
+            "data/genre_relations.json",
+            "data/mood_descriptions.json",
+        )
+    except (FileNotFoundError, json.JSONDecodeError) as error:
+        logger.warning("Knowledge data could not be loaded: %s", error)
+        print("Knowledge data unavailable; continuing without it.")
+
     print(f"Loaded songs: {len(songs)}")
 
     for profile_name, user_prefs in PROFILES.items():
-        print(
-            f"\nProfile: {profile_name} "
-            f"(genre={user_prefs['favorite_genre']}, "
-            f"mood={user_prefs['favorite_mood']}, "
-            f"target_energy={user_prefs['target_energy']}, "
-            f"likes_acoustic={user_prefs['likes_acoustic']})"
-        )
+        print(f"\nProfile: {profile_name}")
+        try:
+            clean_prefs, warnings = validate_profile(user_prefs, songs, knowledge)
+            for warning in warnings:
+                print(f"Warning: {warning}")
+                logger.warning("Profile %s warning: %s", profile_name, warning)
 
-        recommendations = recommend_songs(user_prefs, songs, k=5, knowledge=knowledge)
+            recommendations = recommend_songs(
+                clean_prefs,
+                songs,
+                k=5,
+                knowledge=knowledge,
+            )
+            confidence_label, confidence_reason = rate_confidence(
+                recommendations,
+                warnings,
+            )
+            print(f"Confidence: {confidence_label} - {confidence_reason}")
 
-        print("Top recommendations:")
-        for index, (song, score, explanation) in enumerate(recommendations, start=1):
-            print(f"{index}. {song['title']} by {song['artist']} - Score: {score:.2f}")
-            if explanation:
-                for reason in explanation.split("; "):
-                    print(f"  - {reason}")
+            top_result = recommendations[0] if recommendations else None
+            if top_result:
+                top_song, top_score, _ = top_result
+                logger.info(
+                    "Profile %s: top result=%s by %s; score=%.2f",
+                    profile_name,
+                    top_song["title"],
+                    top_song["artist"],
+                    top_score,
+                )
             else:
-                print("  - no matching reasons")
-            if index < len(recommendations):
-                print()
+                logger.info("Profile %s: no recommendations", profile_name)
+            logger.info(
+                "Profile %s: confidence=%s; reason=%s",
+                profile_name,
+                confidence_label,
+                confidence_reason,
+            )
+
+            print("Top recommendations:")
+            for index, (song, score, explanation) in enumerate(recommendations, start=1):
+                print(
+                    f"{index}. {song['title']} by {song['artist']} "
+                    f"- Score: {score:.2f}"
+                )
+                if explanation:
+                    for reason in explanation.split("; "):
+                        print(f"  - {reason}")
+                else:
+                    print("  - no matching reasons")
+                if index < len(recommendations):
+                    print()
+        except ValueError as error:
+            message = str(error)
+            print(f"Profile rejected: {message}")
+            logger.warning("Profile %s rejected: %s", profile_name, message)
 
 
 if __name__ == "__main__":
