@@ -2,11 +2,15 @@
 
 VibeMatch ranks songs from a small catalog for one listener profile and explains every score. This version extends my earlier **Music Recommender Simulation** into a more reliable applied AI system. It adds retrieval of related genres and moods, input guardrails, confidence labels, logging, and an evaluation script.
 
+**Why it matters:** recommenders shape what people listen to, so their results should be explainable and checkable. VibeMatch shows how even a small system can explain every score, warn about bad input, say how sure it is, and be tested automatically.
+
 ---
 
 ## 1. Base Project and Original Scope
 
 **Original project:** Music Recommender Simulation (AI110, Module 3), repo [`ai110-module3show-musicrecommendersimulation-starter`](https://github.com/glucas515/ai110-module3show-musicrecommendersimulation-starter).
+
+**Summary of the original project:** the Music Recommender Simulation was a small content-based recommender. It loaded 18 songs from a CSV file, scored each one against a single listener profile (favorite genre, favorite mood and target energy) with a fixed rule, and showed the top 5 with the reasons for each score. Its goal was to show how a simple scoring rule turns data into recommendations, and where that rule goes wrong.
 
 **Original goal:** recommend songs from a small CSV catalog to one listener, and explain why each song was picked.
 
@@ -81,6 +85,15 @@ For every song, the scorer looks up the song's genre and mood in these files. If
 ## 4. System Architecture
 
 The diagram's source is in [`diagrams/architecture.mmd`](diagrams/architecture.mmd). It follows the data from the input profile, through validation, retrieval and scoring, to the output, the log and the evaluation summary. The yellow boxes show where testing and a human check the AI's results: the evaluation script and its PASS / FAIL summary, the automated tests, and my own review of the output, warnings and log.
+
+**How to read it:**
+
+1. **Data:** the song catalog and the two knowledge files are loaded first. If a knowledge file is missing, the system carries on with exact matching only.
+2. **Input:** a listener profile comes in from `main.py` (or a test profile from the evaluation script) and goes to the guardrails, which reject it, or clean it and add warnings.
+3. **Retrieval and scoring:** for every song, the scorer adds genre, mood and energy points. The retriever supplies the related-genre and related-mood credit.
+4. **Output:** the songs are sorted, the top 5 are kept with their reasons, and a confidence label is added.
+5. **Logging:** warnings, rejections, top results and confidence labels go to the log file.
+6. **Checking:** the evaluation script and the automated tests check the pipeline against expected results, and I read the output and log myself to check the AI's answers.
 
 ```mermaid
 flowchart TD
@@ -224,7 +237,22 @@ Command:
 python -m src.main
 ```
 
-The program runs 10 profiles. Here are three of them. Each profile prints its warnings (if any) and a confidence label before the results.
+The program runs these 10 profiles. The last two are deliberately invalid.
+
+| Profile | favorite_genre | favorite_mood | target_energy |
+|---|---|---|---|
+| High-Energy Pop | pop | happy | 0.90 |
+| Chill Lofi | lofi | chill | 0.38 |
+| Deep Intense Rock | rock | intense | 0.92 |
+| Conflict: chill lofi at high energy | lofi | chill | 0.90 |
+| Mood not in catalog | pop | sad | 0.90 |
+| Genre and mood clash | classical | angry | 0.90 |
+| Acoustic fan | pop | happy | 0.80 |
+| Out-of-range energy | none | sad | 2.0 |
+| Missing field | pop | happy | (missing) |
+| Non-numeric energy | pop | happy | "loud" |
+
+Here are the results for three of them. Each profile prints its warnings (if any) and a confidence label before the results.
 
 ```
 Loaded songs: 18
@@ -377,7 +405,41 @@ High-Energy Pop        | Sunrise City (0.98), Gym Hero (0.64), Rooftop Lights (0
 Summary: 11/11 checks passed
 ```
 
-The project also has 16 automated tests (`python -m pytest`): the 6 recommender and retrieval tests, 8 guardrail tests and 2 evaluation tests.
+The project also has 16 automated tests: the 6 recommender and retrieval tests, 8 guardrail tests and 2 evaluation tests.
+
+```bash
+python -m pytest
+```
+
+```
+collected 16 items
+
+tests\test_evaluate.py ..
+tests\test_guardrails.py ........
+tests\test_recommender.py ......
+
+16 passed in 0.06s
+```
+
+### Human evaluation
+
+**Testing in a few lines:** 11 of 11 evaluation checks and 16 of 16 automated tests passed. Across the 8 valid profiles the confidence labels were 2 High, 4 Medium and 2 Low, and both invalid profiles were rejected without stopping the run. In my human review, 7 of 10 cases passed, 2 were partial and 1 failed. Accuracy improved after adding retrieval (Iron Comet went from 0.29 to 0.70) and validation rules (energy 2.0 now gives real scores instead of all zeros).
+
+I also reviewed the output myself, case by case, against the catalog. Here are the results.
+
+| Test input | Evaluation criteria | Result |
+|---|---|---|
+| High-Energy Pop (pop, happy, energy 0.90) | The top 3 fit a bright, energetic pop listener, and the reasons make sense | Pass: Sunrise City, Rooftop Lights, Gym Hero |
+| Chill Lofi (lofi, chill, energy 0.38) | The top results are calm and lofi-like | Pass: all five are calm songs (0.99 down to 0.63) |
+| Deep Intense Rock (rock, intense, energy 0.92) | The top 3 are songs a rock listener would accept | Partial: Storm Runner and Iron Comet fit, but Gym Hero (a pop song) is still third |
+| Conflict: lofi at energy 0.90 | Lofi-style songs still lead, and the list does not drift to loud songs from other genres | Pass: all five results are lofi, ambient or jazz-like |
+| Classical/angry (energy 0.90) | The only classical song stays near the top | Fail: Winter Glass falls to fourth behind three songs that match only the mood |
+| Pop/sad (mood not in the catalog) | The system warns and explains, and the results are still sensible | Pass: warns, suggests "melancholic", and rates confidence Low |
+| Energy 2.0 | It handles the bad value without returning an all-zero list | Pass: clamped to 1.0 with a warning (the original version failed: every score was 0.00) |
+| Missing target energy | It rejects the profile with a clear message and keeps running | Pass |
+| Energy "loud" | It rejects the profile with a clear message and keeps running | Pass |
+| Confidence labels | The labels match how well the catalog covers each taste | Partial: Chill Lofi High and Rock Medium make sense, but "Conflict" is High at 0.86, right at the cut-off |
+
 
 ### How retrieval improved the results
 
@@ -388,6 +450,29 @@ The project also has 16 automated tests (`python -m pytest`): the 6 recommender 
 | Chill Lofi | Spacewalk Thoughts (ambient, chill) scored **0.62** | Spacewalk Thoughts scores **0.81** | Ambient is related to lofi, and its mood is an exact match. |
 
 Retrieval also has a cost. Weakly related songs now appear lower in some lists, such as Golden Hour Shuffle (0.36) for the rock listener through "confident ~ intense". The credit is small, so it doesn't beat real matches, but the relationships are hand-written guesses, not learned from listeners.
+
+### Testing summary
+
+**What worked:**
+
+- All 11 evaluation checks and all 16 automated tests pass, and a fresh clone of the repo runs cleanly.
+- Retrieval fixed the exact-match problem: Iron Comet went from 0.29 to 0.70 for the rock listener, and Rooftop Lights from 0.61 to 0.84 for the pop listener.
+- Clamping turned the all-zero scores for energy 2.0 into real ones, and the two bad profiles are rejected without stopping the run.
+- The same profile always gives identical results.
+
+**What didn't work at first:**
+
+- The first genre and mood relations only went one way, so a pop fan got credit for country songs but a country fan got none for pop songs. I added the missing reverse links.
+- The first draft of the evaluation script printed PASS for a "should be rejected" case even if nothing was rejected. I made it fail any case with no checks and added a test that shows it can fail.
+- Copilot added an import fallback that nothing needed, and I reverted it.
+
+**What I still see as weak:**
+
+- Retrieval has a side effect. For the classical/angry listener, two intense songs now rank above Winter Glass, the only classical song.
+- The "Conflict" profile is rated High with a top score of 0.86, right at the 0.85 cut-off, so that label is borderline.
+- A mood like "sad" gets a warning and a suggestion, but still earns no mood points.
+
+**What I learned:** checking against real output catches problems that reading code does not, a test has to be able to fail to mean anything, and how well the catalog covers a listener matters more than the exact formula.
 
 ---
 
@@ -410,7 +495,22 @@ Retrieval fixed the same kind of problem that the weight shift only partly fixed
 
 ---
 
-## 10. Limitations and Risks
+## 10. Design Decisions and Trade-offs
+
+| Decision | Why I built it this way | Trade-off |
+|---|---|---|
+| **Content-based scoring only** | The catalog is small and there is only one listener, so there is no listening history to learn from. | It can't learn from other listeners the way real recommenders do. |
+| **Keep the 0.35 / 0.35 / 0.30 weights when adding retrieval** | The score stays easy to explain, the maximum stays 1.0, and an exact match always beats a related match. | Related credit is capped at 0.35 × similarity, so unusual but good matches rank lower. |
+| **Retrieval from two small JSON files, not an embedding model or an outside API** | It runs offline, gives the same results every time, and each related match can quote its reason. | The relationships are my guesses, written for 15 genres and 14 moods, and would not cover new genres without more entries. |
+| **Warn about an unknown mood and suggest a close one, but don't swap it** | The listener stays in control and the system is honest about what it doesn't know. | "sad" still earns no mood points. |
+| **Clamp energy outside 0 to 1, but reject a missing or non-numeric energy** | A number outside the range has an obvious nearest value, so the results stay useful (with a warning). A missing or non-numeric value can't be guessed. | A clamped value can hide a typo if the listener ignores the warning. |
+| **Simple rule-based confidence labels** | They are easy to explain and show where the catalog is thin: 4 of the top 5 must score 0.60 or more for High. | The cut-offs are my choice, and one profile sits right at the border. |
+| **An evaluation script with expected values from checked runs** | It makes testing repeatable and prints a clear pass/fail summary. | If the catalog changes, the expected values have to be updated. |
+| **Log to a file, not the screen** | The screen output stays readable and the log keeps a record of each run. | The log isn't committed, so graders see only the sample lines in this README. |
+
+---
+
+## 11. Limitations and Risks
 
 - **Hand-authored relationships.** The genre and mood similarities are written by hand, not learned from listener behavior. Without loaded knowledge, genre and mood use exact matching only.
 - **A small, uneven catalog.** There are 18 songs but 15 genres and 14 moods. 13 of the 15 genres and 11 of the 14 moods appear on only one song. A lofi listener gets more good choices than a rock listener, whose list falls off sharply after two or three results.
@@ -423,24 +523,16 @@ See [`model_card.md`](model_card.md) for the full model card.
 
 ---
 
-## 11. Reflection on AI Collaboration and System Design
+## 12. Reflection
 
-**How I used AI.** I used GitHub Copilot in Agent mode to write most of the code, and I used a separate AI assistant (Claude) to plan each step, write the prompts for Copilot and review every diff before I accepted it. For each step I gave Copilot a specific prompt with the facts it should use, then compared its diff and its output against the real catalog and real runs.
+My full responsible-AI reflection is in [`model_card.md`](model_card.md), section 9. It covers how I used AI, a suggestion I accepted, suggestions I revised or rejected, and the limits of the system.
 
-**What I accepted.** I accepted Copilot's retrieval design: a separate retriever module with two knowledge files, partial credit of 0.35 × similarity, and reason text that quotes the retrieved note. It fit the scoring I already had, and the tests proved that exact matches still beat related matches and that behavior is unchanged when no knowledge is passed.
+In short, this project taught me that AI tools are fast at writing code but cannot be trusted to check themselves. The useful habit was to compare every result with real output. It also taught me that a simple system can feel smart, and that how well the data covers a person matters as much as the formula.
 
-**What I revised or rejected.**
+---
 
-- *Revised:* Copilot's genre and mood relations only went one way. A pop fan got credit for a country song, but a country fan got none for a pop song. I had it add the missing reverse links so the relations are symmetric.
-- *Revised:* the first draft of the evaluation script would have printed PASS for a "should be rejected" case even if the profile was wrongly accepted, because no check ran. I had it fail any case with no checks, and I added a test that shows the script can fail.
-- *Rejected:* Copilot wrapped an import in a `try/except ModuleNotFoundError` fallback in `recommender.py` that nothing needed. I reverted it with `git restore`.
+## 13. Portfolio
 
-**What I learned.** Simple rules can still feel like real recommendations. Sunrise City at 0.98 or Library Rain at 0.99 felt right, and the printed reasons made them feel explained. The illusion broke when a pop song (Gym Hero) showed up second for a rock listener just by matching the mood and the energy. Adding retrieval helped, but how much it helped depended on the catalog and on the relationships I wrote. AI tools wrote code quickly, but they described my experiment weights as if they were my final ones, and they let tests pass by default. I had to run the code and compare it to real numbers every time.
+**GitHub:** [github.com/glucas515/-applied-ai-system-project](https://github.com/glucas515/-applied-ai-system-project)
 
-**Limitations and what I would do next.**
-
-- Use `likes_acoustic` and the other song features such as tempo and valence.
-- Learn the genre and mood similarities from data instead of writing them by hand.
-- Add many more songs, so rock and other single-song genres have real choices.
-- Avoid filling the top 5 with very similar songs.
-- Map unknown moods like "sad" to a close catalog mood and show that choice to the user.
+**What this project says about me as an AI engineer:** I treat AI as a fast collaborator whose work I have to check. I build systems that explain their answers, say how sure they are, and are tested against real output, and I am honest about the limits of my data. I can take a small prototype and turn it into a documented, tested system with retrieval, guardrails, logging and an evaluation script.

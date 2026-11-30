@@ -1,4 +1,4 @@
-#  Model Card: VibeMatch 1.0
+# 🎧 Model Card: VibeMatch 1.0
 
 ## 1. Model Name
 
@@ -73,17 +73,41 @@ What is still limited:
 - **One taste.** A single genre and mood cannot describe someone who likes several kinds of music.
 - **Small, AI-written data.** Eight songs were written by an AI, and their numbers are guesses.
 
+### Could this AI be misused, and how would I prevent it?
+
+**Ways it could be misused:**
+
+- Someone could treat its output as a judgment of a person's taste or personality. It only compares three labels with 18 songs.
+- Someone could use it in a real product, where it would push people toward narrow taste, because only a few genres have real choices.
+- Someone could edit the knowledge files to quietly favor some genres or songs, so the rankings are biased.
+- If it were used with real listeners, the log could end up holding personal listening preferences.
+- Someone could present the AI-written catalog and my guessed similarities as real data.
+
+**How I prevent or limit this:**
+
+- This card states the intended use (classroom only) and the non-intended uses.
+- Every result lists its reasons, and the warnings and confidence labels show when the system is unsure.
+- The knowledge files are plain JSON in the repo, so any change shows up in the git history and can be reviewed.
+- The log holds only profile names and results, with no personal data, and the `logs/` folder is not committed.
+- Before any real use I would add consent for logging, many more songs and genres, more variety in the top five, and a human review of the knowledge files.
+
 ---
 
 ## 7. Evaluation
 
 ### 7.1 Final version
 
-**How I tested it.** I ran 8 listener profiles through the final system: High-Energy Pop, Chill Lofi, Deep Intense Rock, Chill Lofi at energy 0.90, Pop/sad, Classical/angry, an Acoustic fan and an out-of-range energy of 2.0. I also tried two bad profiles: one with no energy, and one with the energy "loud". I looked for sensible top results, clear reasons, and sensible warnings and confidence labels.
+#### How I tested the final version
 
-**Automated checks.** The evaluation script (`python -m src.evaluate`) runs 11 checks through the real pipeline. Its result was **11 out of 11 passed**. There are also 16 automated tests, and all of them pass. The checks cover the top songs and confidence labels for each profile, the warnings, the two rejections, repeatable results, and the effect of retrieval. One test shows that the script can fail, so a broken check cannot pass by default.
+I ran 8 listener profiles through the final system: High-Energy Pop, Chill Lofi, Deep Intense Rock, Chill Lofi at energy 0.90, Pop/sad, Classical/angry, an Acoustic fan and an out-of-range energy of 2.0. I also tried two bad profiles: one with no energy, and one with the energy "loud". I looked for sensible top results, clear reasons, and sensible warnings and confidence labels.
 
-**Retrieval before and after.** The first column is the original exact-match scoring, and the second is the final version with retrieval.
+#### Automated checks
+
+The evaluation script (`python -m src.evaluate`) runs 11 checks through the real pipeline. Its result was **11 out of 11 passed**. There are also 16 automated tests, and all of them pass. The checks cover the top songs and confidence labels for each profile, the warnings, the two rejections, repeatable results, and the effect of retrieval. One test shows that the script can fail, so a broken check cannot pass by default.
+
+#### Retrieval before and after
+
+The first column is the original exact-match scoring, and the second is the final version with retrieval.
 
 | Profile | Before (exact matching only) | After (with retrieval) |
 |---|---|---|
@@ -93,7 +117,9 @@ What is still limited:
 | Energy 2.0 | Every song scored 0.00, in CSV order | Energy is moved to 1.0 with a warning, and the top song (Iron Comet) scores 0.28 |
 | Pop/sad | No warning | Same top two songs, plus a warning that suggests "melancholic" |
 
-**Confidence labels.** The labels follow how well the catalog covers each taste.
+#### Confidence labels
+
+The labels follow how well the catalog covers each taste.
 
 | Profile | Confidence | Why |
 |---|---|---|
@@ -106,13 +132,35 @@ What is still limited:
 | Pop/sad | Low | Medium, lowered by the mood warning |
 | Energy 2.0 | Low | No strong matches and three warnings |
 
-**What surprised me.** The confidence labels showed the catalog bias without me asking: a lofi listener gets High, while a rock listener gets Medium. I also did not expect retrieval to help one profile and hurt another. It lifted Iron Comet for the rock listener, but it pushed the only classical song, Winter Glass, down for the classical/angry listener.
+#### What surprised me while testing reliability
 
-**Guardrail examples.**
+The confidence labels showed the catalog bias without me asking: a lofi listener gets High, while a rock listener gets Medium. I also did not expect retrieval to help one profile and hurt another. It lifted Iron Comet for the rock listener, but it pushed the only classical song, Winter Glass, down for the classical/angry listener.
+
+#### Guardrail examples
+
 
 - *Input:* energy 2.0 with genre "none" and mood "sad". *Behavior:* energy is moved to 1.0, and there are warnings for the clamp, the unknown genre and the unknown mood. *Result:* real scores (top 0.28) and a Low label, instead of all zeros.
 - *Input:* no target energy. *Behavior:* the profile is rejected and the run continues. *Result:* "Profile rejected: Missing required profile field: target_energy".
 - *Input:* energy "loud". *Behavior:* the profile is rejected. *Result:* "Profile rejected: target_energy must be a number".
+
+#### Human evaluation
+
+**Testing in a few lines:** 11 of 11 evaluation checks and 16 of 16 automated tests passed. Across the 8 valid profiles the confidence labels were 2 High, 4 Medium and 2 Low, and both invalid profiles were rejected without stopping the run. In my human review, 7 of 10 cases passed, 2 were partial and 1 failed. Accuracy improved after adding retrieval (Iron Comet went from 0.29 to 0.70) and validation rules (energy 2.0 now gives real scores instead of all zeros).
+
+I reviewed the output myself, case by case, against the catalog. Here are the results.
+
+| Test input | Evaluation criteria | Result |
+|---|---|---|
+| High-Energy Pop (pop, happy, energy 0.90) | The top 3 fit a bright, energetic pop listener, and the reasons make sense | Pass: Sunrise City, Rooftop Lights, Gym Hero |
+| Chill Lofi (lofi, chill, energy 0.38) | The top results are calm and lofi-like | Pass: all five are calm songs (0.99 down to 0.63) |
+| Deep Intense Rock (rock, intense, energy 0.92) | The top 3 are songs a rock listener would accept | Partial: Storm Runner and Iron Comet fit, but Gym Hero (a pop song) is still third |
+| Conflict: lofi at energy 0.90 | Lofi-style songs still lead, and the list does not drift to loud songs from other genres | Pass: all five results are lofi, ambient or jazz-like |
+| Classical/angry (energy 0.90) | The only classical song stays near the top | Fail: Winter Glass falls to fourth behind three songs that match only the mood |
+| Pop/sad (mood not in the catalog) | The system warns and explains, and the results are still sensible | Pass: warns, suggests "melancholic", and rates confidence Low |
+| Energy 2.0 | It handles the bad value without returning an all-zero list | Pass: clamped to 1.0 with a warning (the original version failed: every score was 0.00) |
+| Missing target energy | It rejects the profile with a clear message and keeps running | Pass |
+| Energy "loud" | It rejects the profile with a clear message and keeps running | Pass |
+| Confidence labels | The labels match how well the catalog covers each taste | Partial: Chill Lofi High and Rock Medium make sense, but "Conflict" is High at 0.86, right at the cut-off |
 
 ### 7.2 Baseline evaluation (the original exact-match version)
 
@@ -163,12 +211,31 @@ I was surprised that Gym Hero could rank near the top for several very different
 
 ## 9. Personal Reflection
 
-My biggest learning moment was the weight experiment. I cut the genre weight in half and doubled the energy weight, and the top results barely changed. That showed me the small catalog matters as much as the formula. With only one song in most genres, no weights could fix the thin results.
+### How I used AI
 
-Copilot saved me a lot of time writing the code and the first drafts of this card. But I had to double-check it. At one point it described my experiment weights as if they were my final ones. It also left reason text with the old point values after I changed the weights. I caught both by running the program and comparing the real scores to what was written.
+I used GitHub Copilot in Agent mode to write most of the code, the tests and the first drafts of my documents. I used a separate AI assistant (Claude) to plan each step, write my prompts for Copilot and review each change. For every step I gave Copilot a specific prompt with the facts it should use. Before I accepted any change, I checked every number, label and claim against the real catalog and a real run. After I accepted it, I ran the tests and the program.
+
+### A suggestion I accepted
+
+I accepted Copilot's design for retrieval: a separate retriever module, two knowledge files, partial credit of 0.35 times the similarity, and reason text that quotes the retrieved note. It fit the scoring I already had and kept the weights the same. I could also test it: exact matches still beat related matches, and the scores are identical when no knowledge is passed.
+
+### Suggestions I revised or rejected
+
+- **Revised:** Copilot's first genre and mood relations only went one way. A pop fan got credit for a country song, but a country fan got none for a pop song. I had it add the missing reverse links.
+- **Revised:** the first evaluation script would have printed PASS for a "should be rejected" case even if nothing was rejected, because no check ran. I made it fail any case with no checks, and added a test that shows the script can fail.
+- **Rejected:** Copilot wrapped an import in a fallback that nothing needed, and I reverted it.
+- **Revised (earlier in the project):** Copilot described my experiment weights as if they were my final ones, and it left reason text with the old point values after I changed the weights. I caught both by running the program and comparing real scores with what was written.
+
+### Limitations and what I would do next
+
+The system is only as good as its small catalog and my hand-written relationships, and it can still treat listeners unequally: the same system is more sure about a lofi listener than a rock listener, only because it has more songs to choose from. I tried to make it honest about what it does not know. It warns about moods it does not have, labels its own confidence, and logs what it did. AI also wrote part of the data and the code, so I cannot treat any result as correct until I have checked it myself.
+
+If I kept going, I would use the acoustic preference, learn the genre and mood similarities from real listening data, add many more songs, and match an unknown mood like "sad" to the closest one and show that choice to the listener.
+
+### What I learned
+
+My biggest learning moment was the weight experiment. I cut the genre weight in half and doubled the energy weight, and the top results barely changed. That showed me the small catalog matters as much as the formula. With only one song in most genres, no weights could fix the thin results.
 
 What surprised me most is how a few simple rules can feel like real recommendations. When Chill Lofi gave me Library Rain at 0.99, it felt right, and the listed reasons made it feel explained. The illusion broke when Gym Hero, a pop song, showed up for a rock listener. It matched only the mood and the energy.
 
-In the final version, retrieval made the recommendations better, but how much better depended on the catalog and on the relationships I wrote down. I checked Copilot's work again and found three problems: the relations only went one way, a test could pass without checking anything, and an import fallback that nothing needed. I fixed or removed each one. The confidence labels also showed me that fairness is about coverage: the same system is more sure about a lofi listener than a rock listener, only because it has more songs to choose from.
-
-If I kept going, I would use the acoustic preference, learn the similarities from real listening data, and add many more songs.
+In the final version, retrieval made the recommendations better, but how much better depended on the catalog and on the relationships I wrote down. The confidence labels also showed me that fairness is about coverage, not only about the formula.
