@@ -36,15 +36,3 @@ flowchart TD
 
     LK --> RET
     LS --> REC
-    NOK -.-> REC
-
-    G --> SORT
-    M --> SORT
-    E --> SORT["Sort by score, keep top 5<br/>each with its reasons"]
-    SORT --> CONF["rate_confidence<br/>High / Medium / Low<br/>warnings lower the label"]
-    CONF --> OUT["Output: top 5 songs, scores, reasons,<br/>warnings and confidence"]
-    CONF -.->|"checked against expected results"| SUM["PASS / FAIL summary<br/>exit code"]
-    EV -.-> SUM
-
-    OUT --> LOG["logs/recommender.log<br/>INFO and WARNING entries"]
-    REJ --> LOG

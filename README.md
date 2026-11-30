@@ -1,4 +1,4 @@
-VibeMatch 1.0: Music Recommender (Applied AI System)
+# 🎵 VibeMatch 1.0: Music Recommender (Applied AI System)
 
 VibeMatch ranks songs from a small catalog for one listener profile and explains every score. This version extends my earlier **Music Recommender Simulation** into a more reliable applied AI system. It adds retrieval of related genres and moods, input guardrails, confidence labels, logging, and an evaluation script.
 
@@ -80,7 +80,7 @@ For every song, the scorer looks up the song's genre and mood in these files. If
 
 ## 4. System Architecture
 
-The diagram's source is in [`diagrams/architecture.mmd`](diagrams/architecture.mmd). It follows the data from the input profile, through validation, retrieval and scoring, to the output, the log and the evaluation summary.
+The diagram's source is in [`diagrams/architecture.mmd`](diagrams/architecture.mmd). It follows the data from the input profile, through validation, retrieval and scoring, to the output, the log and the evaluation summary. The yellow boxes show where testing and a human check the AI's results: the evaluation script and its PASS / FAIL summary, the automated tests, and my own review of the output, warnings and log.
 
 ```mermaid
 flowchart TD
@@ -133,6 +133,17 @@ flowchart TD
 
     OUT --> LOG["logs/recommender.log<br/>INFO and WARNING entries"]
     REJ --> LOG
+
+    TESTS["Automated tests<br/>pytest, 16 tests in tests/"]
+    HUM["Human review<br/>I read the top 5, reasons, warnings and log,<br/>and compare them with the catalog"]
+
+    TESTS -.->|"check validation, retrieval and scoring"| VAL
+    OUT --> HUM
+    LOG --> HUM
+    SUM --> HUM
+
+    classDef check fill:#fff4d6,stroke:#c98a00,color:#000
+    class TESTS,HUM,EV,SUM check
 ```
 
 ### Project layout
@@ -433,5 +444,3 @@ See [`model_card.md`](model_card.md) for the full model card.
 - Add many more songs, so rock and other single-song genres have real choices.
 - Avoid filling the top 5 with very similar songs.
 - Map unknown moods like "sad" to a close catalog mood and show that choice to the user.
-
-
