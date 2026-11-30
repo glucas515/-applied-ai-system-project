@@ -69,7 +69,7 @@ The maximum score is 1.0. An exact match always beats a related match. Calls tha
 
 ### Retrieval (RAG)
 
-The system has two small knowledge sources, written by hand for every genre and mood in the catalog:
+The system has two small knowledge sources, drafted with Copilot and checked by me, covering every genre and mood in the catalog:
 
 - `data/genre_relations.json`: for each genre, a list of related genres with a similarity (0.25 to 0.65) and a one-sentence note, such as *metal ~ rock (0.6): "Metal shares rock's guitar-led sound and driving rhythms."*
 - `data/mood_descriptions.json`: for each mood, a short description plus related moods with similarities and notes, such as *angry ~ intense (0.55)*.
