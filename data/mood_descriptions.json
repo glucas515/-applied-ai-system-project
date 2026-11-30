@@ -3,14 +3,17 @@
     "description": "A cheerful mood with a bright, positive emotional tone.",
     "related_moods": [
       {"mood": "uplifting", "similarity": 0.55, "note": "Both moods convey positive energy and encouragement."},
-      {"mood": "euphoric", "similarity": 0.45, "note": "Euphoria shares happiness's positive feeling at a more heightened intensity."}
+      {"mood": "euphoric", "similarity": 0.45, "note": "Euphoria shares happiness's positive feeling at a more heightened intensity."},
+      {"mood": "romantic", "similarity": 0.3, "note": "Romantic music can express the positive feeling associated with happiness."},
+      {"mood": "confident", "similarity": 0.25, "note": "Confidence can be expressed with the positive tone associated with happiness."}
     ]
   },
   "chill": {
     "description": "A calm, easygoing mood that feels unhurried.",
     "related_moods": [
       {"mood": "relaxed", "similarity": 0.6, "note": "Both moods feel calm and free of tension."},
-      {"mood": "dreamy", "similarity": 0.35, "note": "Dreamy music can share chill's soft, unhurried atmosphere."}
+      {"mood": "dreamy", "similarity": 0.35, "note": "Dreamy music can share chill's soft, unhurried atmosphere."},
+      {"mood": "focused", "similarity": 0.3, "note": "A calm chill mood can support the concentration associated with focus."}
     ]
   },
   "intense": {
@@ -65,7 +68,9 @@
     "description": "A soft, imaginative mood that feels hazy and immersive.",
     "related_moods": [
       {"mood": "romantic", "similarity": 0.55, "note": "Both moods can feel intimate and emotionally warm."},
-      {"mood": "chill", "similarity": 0.35, "note": "Dreamy music often shares chill's gentle, unhurried atmosphere."}
+      {"mood": "chill", "similarity": 0.35, "note": "Dreamy music often shares chill's gentle, unhurried atmosphere."},
+      {"mood": "relaxed", "similarity": 0.35, "note": "Dreamy music can share relaxed music's gentle atmosphere."},
+      {"mood": "melancholic", "similarity": 0.3, "note": "Dreamy music can share melancholy's soft, introspective atmosphere."}
     ]
   },
   "angry": {

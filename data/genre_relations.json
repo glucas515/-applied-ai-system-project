@@ -1,7 +1,9 @@
 {
   "pop": [
     {"genre": "indie pop", "similarity": 0.65, "note": "Indie pop keeps pop melodies while using a more independent sound."},
-    {"genre": "edm", "similarity": 0.35, "note": "Both styles often use catchy hooks and electronic production."}
+    {"genre": "edm", "similarity": 0.35, "note": "Both styles often use catchy hooks and electronic production."},
+    {"genre": "synthwave", "similarity": 0.3, "note": "Synthwave can share pop's emphasis on accessible melodies."},
+    {"genre": "country", "similarity": 0.3, "note": "Country and pop can meet in shared songwriting and catchy melodies."}
   ],
   "lofi": [
     {"genre": "ambient", "similarity": 0.55, "note": "Both styles use relaxed textures and restrained arrangements."},
@@ -18,7 +20,7 @@
   "jazz": [
     {"genre": "funk", "similarity": 0.45, "note": "Jazz and funk share rhythmic interplay and improvisational traditions."},
     {"genre": "r&b", "similarity": 0.4, "note": "Both styles draw on expressive vocals and rich harmonies."},
-    {"genre": "lofi", "similarity": 0.3, "note": "Lofi commonly uses mellow jazz-inspired chords and samples."}
+    {"genre": "lofi", "similarity": 0.35, "note": "Lofi often borrows mellow chords and instrumental colors from jazz."}
   ],
   "synthwave": [
     {"genre": "edm", "similarity": 0.55, "note": "Both styles rely on electronic production and prominent synthesizers."},
@@ -30,7 +32,8 @@
   ],
   "hip hop": [
     {"genre": "r&b", "similarity": 0.55, "note": "Hip hop and R&B often share rhythmic production and vocal collaborations."},
-    {"genre": "funk", "similarity": 0.35, "note": "Funk grooves have influenced the beats and sampling of hip hop."}
+    {"genre": "funk", "similarity": 0.35, "note": "Funk grooves have influenced the beats and sampling of hip hop."},
+    {"genre": "reggae", "similarity": 0.25, "note": "Reggae rhythms and sound-system culture have influenced hip hop."}
   ],
   "classical": [
     {"genre": "ambient", "similarity": 0.3, "note": "Both can use layered composition to create a spacious atmosphere."}
@@ -40,7 +43,8 @@
   ],
   "r&b": [
     {"genre": "hip hop", "similarity": 0.55, "note": "R&B and hip hop often share rhythmic production and vocal collaborations."},
-    {"genre": "jazz", "similarity": 0.4, "note": "Both styles can feature expressive vocals and rich harmonies."}
+    {"genre": "jazz", "similarity": 0.4, "note": "Both styles can feature expressive vocals and rich harmonies."},
+    {"genre": "funk", "similarity": 0.4, "note": "Both styles emphasize expressive performances and compelling grooves."}
   ],
   "metal": [
     {"genre": "rock", "similarity": 0.6, "note": "Metal shares rock's guitar-led sound and driving rhythms."}
@@ -56,6 +60,7 @@
   "funk": [
     {"genre": "jazz", "similarity": 0.45, "note": "Funk and jazz share rhythmic interplay and improvisational traditions."},
     {"genre": "r&b", "similarity": 0.4, "note": "Both styles emphasize expressive performances and compelling grooves."},
-    {"genre": "hip hop", "similarity": 0.35, "note": "Funk grooves have influenced hip hop beats and sampling."}
+    {"genre": "hip hop", "similarity": 0.35, "note": "Funk grooves have influenced hip hop beats and sampling."},
+    {"genre": "reggae", "similarity": 0.3, "note": "Both styles feature strong grooves and syncopated rhythms."}
   ]
 }
