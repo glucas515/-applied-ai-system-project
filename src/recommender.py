@@ -1,6 +1,7 @@
 import csv
 from typing import List, Dict, Tuple, Optional
 from dataclasses import dataclass
+from src.retriever import retrieve_related_genres, retrieve_related_moods
 
 @dataclass
 class Song:
@@ -57,18 +58,44 @@ def load_songs(csv_path: str) -> List[Dict]:
             songs.append(row)
     return songs
 
-def score_song(user_prefs: Dict, song: Dict) -> Tuple[float, List[str]]:
+def score_song(
+    user_prefs: Dict, song: Dict, knowledge: Optional[Dict] = None
+) -> Tuple[float, List[str]]:
     """Score a song against user preferences and return its score and matching reasons."""
     score = 0.0
     reasons = []
 
-    if song["genre"].strip().casefold() == user_prefs["favorite_genre"].strip().casefold():
+    song_genre = song["genre"].strip().casefold()
+    favorite_genre = user_prefs["favorite_genre"].strip().casefold()
+    if song_genre == favorite_genre:
         score += 0.35
         reasons.append("genre match (+0.35)")
+    elif knowledge is not None:
+        for related_genre, similarity, note in retrieve_related_genres(song["genre"], knowledge):
+            if related_genre.strip().casefold() == favorite_genre:
+                genre_score = 0.35 * similarity
+                score += genre_score
+                reasons.append(
+                    f"related genre: {song['genre']} ~ {user_prefs['favorite_genre']} "
+                    f"({similarity:g}, +{genre_score:.2f}): {note}"
+                )
+                break
 
-    if song["mood"].strip().casefold() == user_prefs["favorite_mood"].strip().casefold():
+    song_mood = song["mood"].strip().casefold()
+    favorite_mood = user_prefs["favorite_mood"].strip().casefold()
+    if song_mood == favorite_mood:
         score += 0.35
         reasons.append("mood match (+0.35)")
+    elif knowledge is not None:
+        for related_mood, similarity, note in retrieve_related_moods(song["mood"], knowledge):
+            if related_mood.strip().casefold() == favorite_mood:
+                mood_score = 0.35 * similarity
+                score += mood_score
+                reasons.append(
+                    f"related mood: {song['mood']} ~ {user_prefs['favorite_mood']} "
+                    f"({similarity:g}, +{mood_score:.2f}): {note}"
+                )
+                break
 
     energy_score = 0.30 * (1 - abs(song["energy"] - user_prefs["target_energy"]))
     if energy_score > 0:
@@ -80,11 +107,16 @@ def score_song(user_prefs: Dict, song: Dict) -> Tuple[float, List[str]]:
 
     return score, reasons
 
-def recommend_songs(user_prefs: Dict, songs: List[Dict], k: int = 5) -> List[Tuple[Dict, float, str]]:
+def recommend_songs(
+    user_prefs: Dict,
+    songs: List[Dict],
+    k: int = 5,
+    knowledge: Optional[Dict] = None,
+) -> List[Tuple[Dict, float, str]]:
     """Rank songs by preference score and return the top k songs with scores and explanations."""
     recommendations = []
     for song in songs:
-        score, reasons = score_song(user_prefs, song)
+        score, reasons = score_song(user_prefs, song, knowledge)
         recommendations.append((song, score, "; ".join(reasons)))
 
     return sorted(recommendations, key=lambda recommendation: recommendation[1], reverse=True)[:k]

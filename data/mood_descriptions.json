@@ -1,0 +1,98 @@
+{
+  "happy": {
+    "description": "A cheerful mood with a bright, positive emotional tone.",
+    "related_moods": [
+      {"mood": "uplifting", "similarity": 0.55, "note": "Both moods convey positive energy and encouragement."},
+      {"mood": "euphoric", "similarity": 0.45, "note": "Euphoria shares happiness's positive feeling at a more heightened intensity."}
+    ]
+  },
+  "chill": {
+    "description": "A calm, easygoing mood that feels unhurried.",
+    "related_moods": [
+      {"mood": "relaxed", "similarity": 0.6, "note": "Both moods feel calm and free of tension."},
+      {"mood": "dreamy", "similarity": 0.35, "note": "Dreamy music can share chill's soft, unhurried atmosphere."}
+    ]
+  },
+  "intense": {
+    "description": "A forceful mood with heightened emotion and energy.",
+    "related_moods": [
+      {"mood": "angry", "similarity": 0.55, "note": "Anger can share intensity's forceful emotional expression."},
+      {"mood": "confident", "similarity": 0.3, "note": "A confident mood can carry the assertive energy of intense music."}
+    ]
+  },
+  "relaxed": {
+    "description": "A peaceful mood with little tension or urgency.",
+    "related_moods": [
+      {"mood": "chill", "similarity": 0.6, "note": "Both moods feel calm and free of tension."},
+      {"mood": "dreamy", "similarity": 0.35, "note": "Dreamy music can share relaxed music's gentle atmosphere."}
+    ]
+  },
+  "moody": {
+    "description": "An emotionally shaded mood that feels reflective or subdued.",
+    "related_moods": [
+      {"mood": "nostalgic", "similarity": 0.45, "note": "Both moods invite reflection on emotionally meaningful memories."},
+      {"mood": "melancholic", "similarity": 0.4, "note": "Melancholy shares moody music's subdued emotional shading."}
+    ]
+  },
+  "focused": {
+    "description": "A concentrated mood suited to sustained attention.",
+    "related_moods": [
+      {"mood": "chill", "similarity": 0.3, "note": "A calm chill mood can support the concentration associated with focus."}
+    ]
+  },
+  "nostalgic": {
+    "description": "A reflective mood colored by memories of the past.",
+    "related_moods": [
+      {"mood": "moody", "similarity": 0.45, "note": "Both moods encourage reflection and emotional recollection."},
+      {"mood": "melancholic", "similarity": 0.4, "note": "Nostalgia can share melancholy's wistful emotional quality."}
+    ]
+  },
+  "melancholic": {
+    "description": "A subdued, thoughtful mood with a touch of sadness.",
+    "related_moods": [
+      {"mood": "moody", "similarity": 0.4, "note": "Both moods carry subdued and reflective emotions."},
+      {"mood": "dreamy", "similarity": 0.3, "note": "Dreamy music can share melancholy's soft, introspective atmosphere."}
+    ]
+  },
+  "romantic": {
+    "description": "A tender mood centered on affection and closeness.",
+    "related_moods": [
+      {"mood": "dreamy", "similarity": 0.55, "note": "Both moods can feel soft, intimate, and emotionally warm."},
+      {"mood": "happy", "similarity": 0.3, "note": "Romantic music can express the positive feeling associated with happiness."}
+    ]
+  },
+  "dreamy": {
+    "description": "A soft, imaginative mood that feels hazy and immersive.",
+    "related_moods": [
+      {"mood": "romantic", "similarity": 0.55, "note": "Both moods can feel intimate and emotionally warm."},
+      {"mood": "chill", "similarity": 0.35, "note": "Dreamy music often shares chill's gentle, unhurried atmosphere."}
+    ]
+  },
+  "angry": {
+    "description": "A tense, forceful mood expressing frustration or anger.",
+    "related_moods": [
+      {"mood": "intense", "similarity": 0.55, "note": "Anger shares intensity's heightened emotional force."}
+    ]
+  },
+  "uplifting": {
+    "description": "A hopeful mood that encourages optimism and renewed energy.",
+    "related_moods": [
+      {"mood": "happy", "similarity": 0.55, "note": "Both moods convey positive emotion and brightness."},
+      {"mood": "euphoric", "similarity": 0.5, "note": "Euphoria shares uplifting music's positive feeling at greater intensity."}
+    ]
+  },
+  "euphoric": {
+    "description": "An intensely joyful mood marked by excitement and elation.",
+    "related_moods": [
+      {"mood": "uplifting", "similarity": 0.5, "note": "Both moods convey strong positive energy."},
+      {"mood": "happy", "similarity": 0.45, "note": "Euphoria shares happiness's positive emotional tone at greater intensity."}
+    ]
+  },
+  "confident": {
+    "description": "A self-assured mood with a bold, positive sense of ability.",
+    "related_moods": [
+      {"mood": "intense", "similarity": 0.3, "note": "A confident mood can share intense music's assertive energy."},
+      {"mood": "happy", "similarity": 0.25, "note": "Confidence can be expressed with the positive tone associated with happiness."}
+    ]
+  }
+}

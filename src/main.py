@@ -10,6 +10,7 @@ You will implement the functions in recommender.py:
 """
 
 from src.recommender import load_songs, recommend_songs
+from src.retriever import load_knowledge
 
 
 PROFILES = {
@@ -66,6 +67,7 @@ PROFILES = {
 
 def main() -> None:
     songs = load_songs("data/songs.csv")
+    knowledge = load_knowledge("data/genre_relations.json", "data/mood_descriptions.json")
     print(f"Loaded songs: {len(songs)}")
 
     for profile_name, user_prefs in PROFILES.items():
@@ -77,7 +79,7 @@ def main() -> None:
             f"likes_acoustic={user_prefs['likes_acoustic']})"
         )
 
-        recommendations = recommend_songs(user_prefs, songs, k=5)
+        recommendations = recommend_songs(user_prefs, songs, k=5, knowledge=knowledge)
 
         print("Top recommendations:")
         for index, (song, score, explanation) in enumerate(recommendations, start=1):

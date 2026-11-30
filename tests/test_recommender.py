@@ -1,4 +1,5 @@
-from src.recommender import Song, UserProfile, Recommender
+from src.recommender import Song, UserProfile, Recommender, score_song
+from src.retriever import load_knowledge, retrieve_related_genres
 
 def make_small_recommender() -> Recommender:
     songs = [
@@ -59,3 +60,46 @@ def test_explain_recommendation_returns_non_empty_string():
     explanation = rec.explain_recommendation(user, song)
     assert isinstance(explanation, str)
     assert explanation.strip() != ""
+
+
+def test_related_genres_are_retrieved_in_similarity_order():
+    knowledge = load_knowledge("data/genre_relations.json", "data/mood_descriptions.json")
+
+    related = retrieve_related_genres(" POP ", knowledge)
+
+    assert related == sorted(related, key=lambda relation: relation[1], reverse=True)
+    assert related[0][0] == "indie pop"
+
+
+def test_related_genre_scores_higher_with_knowledge():
+    user = {"favorite_genre": "rock", "favorite_mood": "none", "target_energy": 0.5}
+    song = {"genre": "metal", "mood": "none", "energy": 0.5}
+    knowledge = load_knowledge("data/genre_relations.json", "data/mood_descriptions.json")
+
+    without_knowledge, _ = score_song(user, song)
+    with_knowledge, reasons = score_song(user, song, knowledge)
+
+    assert with_knowledge > without_knowledge
+    assert any(reason.startswith("related genre: metal ~ rock (0.6, +0.21):") for reason in reasons)
+
+
+def test_exact_genre_match_still_outranks_related_match():
+    user = {"favorite_genre": "rock", "favorite_mood": "none", "target_energy": 0.5}
+    exact_song = {"genre": "rock", "mood": "none", "energy": 0.5}
+    related_song = {"genre": "metal", "mood": "none", "energy": 0.5}
+    knowledge = load_knowledge("data/genre_relations.json", "data/mood_descriptions.json")
+
+    exact_score, _ = score_song(user, exact_song, knowledge)
+    related_score, _ = score_song(user, related_song, knowledge)
+
+    assert exact_score > related_score
+
+
+def test_none_knowledge_preserves_existing_score():
+    user = {"favorite_genre": "rock", "favorite_mood": "chill", "target_energy": 0.5}
+    song = {"genre": "metal", "mood": "relaxed", "energy": 0.5}
+
+    assert score_song(user, song, knowledge=None) == (
+        0.3,
+        ["energy 0.50 vs target 0.50 (+0.30)"],
+    )
