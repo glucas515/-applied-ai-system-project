@@ -1,0 +1,50 @@
+flowchart TD
+    subgraph DATA["Data sources"]
+        SONGS[("data/songs.csv<br/>18 songs")]
+        GR[("data/genre_relations.json<br/>related genres")]
+        MD[("data/mood_descriptions.json<br/>mood descriptions and related moods")]
+    end
+
+    IN["Listener profile<br/>favorite_genre, favorite_mood, target_energy<br/>(src/main.py)"]
+    EV["Evaluation script<br/>src/evaluate.py<br/>11 predefined test cases"]
+
+    SONGS --> LS["load_songs<br/>src/recommender.py"]
+    GR --> LK["load_knowledge<br/>src/retriever.py"]
+    MD --> LK
+    LK -. "file missing or invalid" .-> NOK["Continue with knowledge = None<br/>exact matching only"]
+
+    IN --> VAL
+    EV -->|"test profiles"| VAL
+    LS --> VAL["validate_profile<br/>src/guardrails.py<br/>clamp energy to 0-1, check genre and mood"]
+    LK --> VAL
+
+    VAL -->|"missing field or non-numeric energy"| REJ["Profile rejected<br/>ValueError caught in main.py"]
+    VAL -->|"clean profile + warnings"| REC
+
+    subgraph SCORING["recommend_songs: score_song for every song"]
+        REC["recommend_songs<br/>src/recommender.py"]
+        G["Genre: exact +0.35<br/>or related: 0.35 x similarity"]
+        M["Mood: exact +0.35<br/>or related: 0.35 x similarity"]
+        E["Energy: up to 0.30<br/>closer to target scores higher"]
+        RET["Retrieval<br/>retrieve_related_genres / retrieve_related_moods<br/>src/retriever.py"]
+        REC --> G
+        REC --> M
+        REC --> E
+        RET -->|"related genre, similarity, note"| G
+        RET -->|"related mood, similarity, note"| M
+    end
+
+    LK --> RET
+    LS --> REC
+    NOK -.-> REC
+
+    G --> SORT
+    M --> SORT
+    E --> SORT["Sort by score, keep top 5<br/>each with its reasons"]
+    SORT --> CONF["rate_confidence<br/>High / Medium / Low<br/>warnings lower the label"]
+    CONF --> OUT["Output: top 5 songs, scores, reasons,<br/>warnings and confidence"]
+    CONF -.->|"checked against expected results"| SUM["PASS / FAIL summary<br/>exit code"]
+    EV -.-> SUM
+
+    OUT --> LOG["logs/recommender.log<br/>INFO and WARNING entries"]
+    REJ --> LOG
